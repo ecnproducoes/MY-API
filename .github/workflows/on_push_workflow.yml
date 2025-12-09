@@ -1,0 +1,56 @@
+# Nome do workflow
+name: API tests - Push
+
+# trigger para workflow ser executado
+on:
+  push:
+    branches:
+    - main
+  workflow_dispatch:
+
+jobs:
+  on-push-api-testing:
+    runs-on: ubuntu-20.04
+    permissions: write-all
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+      
+      - name: Instalando Node Js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      
+      - name: Criação package.json
+        run: npm init -y
+
+      - name: Instalando NPM
+        run: npm install
+
+      - name: Instalar newman
+        run: |
+          npm install -g newman
+          npm install -g newman-reporter-htmlextra
+      
+      - name: Criando pasta para resultado
+        run: mkdir -p results
+      
+      - name: Executando teste
+        run: |
+          newman run .\collection\SERVER_REST_CASOS_TESTE.postman_collection.json -e ".\collection\ENV_SERVER_REST_CT.postman_environment.json" -r "cli,htmlextra" --reporter-htmlextra-export ./results/report.html  
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: results
+          path: ./results
+          if-no-files-found: ignore
+          retention-days: 2
+
+      - name: Download test results
+        if: always()
+        uses: actions/download-artifact@v1
+        with:
+          name: results
